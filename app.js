@@ -133,22 +133,32 @@ $('request').onsubmit=async e=>{
   $('notice').textContent='';
   for(const field of $('request').elements)field.disabled=true;
   const controller=new AbortController();
-  const slow=setTimeout(()=>{ $('notice').textContent='Still waiting for the email service. You can close this box and keep browsing.'; },6500);
-  const timer=setTimeout(()=>controller.abort(),110000);
+  function allowCopy(){
+    $('copyInstead').hidden=false;
+    $('copyInstead').disabled=false;
+    $('copyInstead').onclick=()=>copyRequest(message,'');
+  }
+  const slow=setTimeout(()=>{
+    $('notice').textContent='Email is taking a while. You can copy the request for chat while you wait.';
+    allowCopy();
+  },6500);
+  const timer=setTimeout(()=>controller.abort(),128000);
   try{
-    const data=new FormData();
+    const data=new URLSearchParams();
     data.set('_subject','Pretty Please! Photo request for '+price);
-    data.set('Requested amount',price);
+    data.set('Amount',price);
     data.set('message',message);
     const response=await fetch('https://formsubmit.co/ajax/'+formID,{method:'POST',body:data,headers:{Accept:'application/json'},signal:controller.signal});
+    if(!response.ok)throw new Error('Email service error '+response.status);
     const result=await response.json();
-    if(!response.ok||String(result.success)!=='true'||/activat|confirm your email/i.test(result.message||''))throw new Error('Request unconfirmed');
+    if(/activat|confirm your email/i.test(result.message||''))throw new Error('Inbox verification required');
+    if(String(result.success)!=='true')throw new Error('Request declined');
     sent='Your '+price+' request is on its way to Jon. His very small accountant will review it shortly.';
     if($('modal').open&&!$('request').hidden){pop(690);show('Request sent!',sent);}
-  }catch{
-    $('notice').textContent='I couldn’t confirm delivery. You can send your request in chat instead.';
-    $('copyInstead').hidden=false;
-    $('copyInstead').onclick=()=>copyRequest(message,'');
+  }catch(error){
+    const reason=error.name==='AbortError'?'Email timed out':error.name==='TypeError'?'Connection interrupted':error.name==='SyntaxError'?'Unexpected email response':error.message;
+    $('notice').textContent=reason+'. Delivery unconfirmed. You can send your request in chat instead.';
+    allowCopy();
   }finally{
     clearTimeout(slow);
     clearTimeout(timer);pending=false;
