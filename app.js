@@ -3,7 +3,7 @@ const formID = '048057227cd97c4de8c8df75d2764044';
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const slides = [
-  ['Hey, you!', 'Can I see','the ','pics?', $('copy').textContent, 'me asking nicely','0 0', $('photo').ariaLabel],
+  ['Hey, you!', 'Can I see','the ','pics?', $('copy').textContent, 'me asking nicely','0 0', $('photo').getAttribute('aria-label')],
   ['Hear me out…','Just one','little ','peek?', 'I’ve checked my phone six times since I started writing this. Once was for the time. The other five were for you.', 'still very patient','100% 0','A very patient puppy resting his head on his paws'],
   ['Last try!', 'Pretty','','please?', 'I even got you a flower. He may have chewed the stem a little. I’d love to see your favorite shot, if you feel like sharing.', 'this is for you','0 100%','The puppy offering a red tulip']
 ];
@@ -103,7 +103,7 @@ money.onclick=e=>{
 };
 window.addEventListener('resize',home);
 const amount=$('amount');
-amount.oninput=()=>{amount.setCustomValidity('');$('notice').textContent='';};
+amount.oninput=()=>{amount.setCustomValidity('');$('notice').textContent='';$('copyInstead').hidden=true;};
 for(const b of document.querySelectorAll('.prices button')){
   b.onclick=()=>{amount.value=b.textContent.slice(1);amount.oninput();pop(385);};
 }
@@ -128,10 +128,12 @@ $('request').onsubmit=async e=>{
   const message='Jon, my official photography fee is '+price+'. The puppy tried his best.';
   if(!formID)return copyRequest(message,'');
   pending=true;
+  $('copyInstead').hidden=true;
   $('send').textContent='Sending…';
   $('notice').textContent='';
   for(const field of $('request').elements)field.disabled=true;
   const controller=new AbortController();
+  const slow=setTimeout(()=>{ $('notice').textContent='Still waiting for the email service. You can close this box and keep browsing.'; },6500);
   const timer=setTimeout(()=>controller.abort(),110000);
   try{
     const data=new FormData();
@@ -144,8 +146,11 @@ $('request').onsubmit=async e=>{
     sent='Your '+price+' request is on its way to Jon. His very small accountant will review it shortly.';
     if($('modal').open&&!$('request').hidden){pop(690);show('Request sent!',sent);}
   }catch{
-    await copyRequest(message,'Email unconfirmed. ');
+    $('notice').textContent='I couldn’t confirm delivery. You can send your request in chat instead.';
+    $('copyInstead').hidden=false;
+    $('copyInstead').onclick=()=>copyRequest(message,'');
   }finally{
+    clearTimeout(slow);
     clearTimeout(timer);pending=false;
     for(const field of $('request').elements)field.disabled=false;
     $('send').textContent='Email my request';
