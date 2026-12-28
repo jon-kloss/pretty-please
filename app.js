@@ -1,5 +1,5 @@
 'use strict';
-const formID = '';
+const formID = '048057227cd97c4de8c8df75d2764044';
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const slides = [
@@ -132,7 +132,7 @@ $('request').onsubmit=async e=>{
   $('notice').textContent='';
   for(const field of $('request').elements)field.disabled=true;
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),20000);
+  const timer=setTimeout(()=>controller.abort(),110000);
   try{
     const data=new FormData();
     data.set('_subject','Pretty Please! Photo request for '+price);
